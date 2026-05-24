@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PED, YED, XED and PES Interactive Tool</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --ink: #1f2937;
+      --muted: #6b7280;
+      --blue: #2563eb;
+      --blue-soft: #dbeafe;
+      --green: #16a34a;
+      --green-soft: #dcfce7;
+      --orange: #f97316;
+      --orange-soft: #ffedd5;
+      --red: #dc2626;
+      --red-soft: #fee2e2;
+      --line: #d1d5db;
+      --shadow: 0 12px 30px rgba(15, 23, 42, 0.1);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: linear-gradient(135deg, #eff6ff, #f8fafc 45%, #fff7ed);
+      color: var(--ink);
+    }
+
+    header {
+      padding: 28px 18px 14px;
+      text-align: center;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: clamp(26px, 4vw, 42px);
+      color: #0f172a;
+    }
+
+    header p {
+      margin: 10px auto 0;
+      max-width: 900px;
+      color: var(--muted);
+      font-size: 16px;
+      line-height: 1.5;
+    }
+
+    .app {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 18px;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .tab {
+      border: 0;
+      border-radius: 18px;
+      padding: 16px;
+      background: var(--card);
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      font-weight: 800;
+      font-size: 17px;
+      color: var(--ink);
+      transition: 0.2s ease;
+    }
+
+    .tab:hover { transform: translateY(-2px); }
+    .tab.active { background: var(--blue); color: white; }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+      padding: 20px;
+    }
+
+    .card h2 { margin: 0 0 10px; font-size: 24px; }
+
+    .tag {
+      display: inline-block;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 13px;
+      margin-bottom: 12px;
+      background: var(--blue-soft);
+      color: #1d4ed8;
+    }
+
+    .definition {
+      font-size: 16px;
+      line-height: 1.6;
+      color: #374151;
+      margin-bottom: 16px;
+    }
+
+    .formula-box {
+      background: #f8fafc;
+      border: 2px dashed #bfdbfe;
+      border-radius: 18px;
+      padding: 16px;
+      margin: 14px 0;
+      text-align: center;
+    }
+
+    .formula {
+      font-size: clamp(19px, 3vw, 27px);
+      font-weight: 900;
+      color: #1d4ed8;
+    }
+
+    .slider-block {
+      margin: 16px 0;
+      padding: 14px;
+      border-radius: 18px;
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+    }
+
+    .slider-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 8px;
+      font-weight: 700;
+    }
+
+    .slider-row span:last-child { color: var(--blue); }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--blue);
+    }
+
+    .result-panel {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin: 14px 0;
+    }
+
+    .result {
+      border-radius: 18px;
+      padding: 14px;
+      background: var(--blue-soft);
+    }
+
+    .result strong {
+      display: block;
+      font-size: 13px;
+      color: #1e40af;
+      margin-bottom: 6px;
+    }
+
+    .result span {
+      font-size: 22px;
+      font-weight: 900;
+    }
+
+    .interpretation {
+      border-radius: 18px;
+      padding: 16px;
+      margin-top: 14px;
+      font-weight: 700;
+      line-height: 1.5;
+    }
+
+    .elastic { background: var(--green-soft); color: #166534; }
+    .inelastic { background: var(--orange-soft); color: #9a3412; }
+    .unitary { background: var(--blue-soft); color: #1d4ed8; }
+    .negative { background: var(--red-soft); color: #991b1b; }
+
+    canvas {
+      width: 100%;
+      height: 420px;
+      border-radius: 18px;
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+    }
+
+    .graph-card h3,
+    .info-card h3 {
+      margin-top: 0;
+      font-size: 20px;
+    }
+
+    .graph-note {
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .lower-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      margin-top: 18px;
+    }
+
+    ul {
+      margin: 10px 0 0;
+      padding-left: 22px;
+      line-height: 1.65;
+    }
+
+    .mini-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      overflow: hidden;
+      border-radius: 14px;
+      font-size: 14px;
+    }
+
+    .mini-table th,
+    .mini-table td {
+      border: 1px solid #e5e7eb;
+      padding: 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .mini-table th {
+      background: #eff6ff;
+      color: #1e3a8a;
+    }
+
+    .example-box {
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 18px;
+      background: #f8fafc;
+      border-left: 5px solid var(--blue);
+      line-height: 1.55;
+    }
+
+    .change-box-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .change-box {
+      padding: 14px;
+      border-radius: 18px;
+      background: #f8fafc;
+      border: 1px solid #e5e7eb;
+      line-height: 1.5;
+      font-weight: 700;
+    }
+
+    .change-box strong {
+      display: block;
+      font-size: 13px;
+      color: #1e40af;
+      margin-bottom: 6px;
+    }
+
+    .change-box .up { color: #16a34a; }
+    .change-box .down { color: #dc2626; }
+
+    @media (max-width: 700px) {
+      .change-box-grid { grid-template-columns: 1fr; }
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .pill {
+      padding: 8px 10px;
+      border-radius: 999px;
+      background: #f3f4f6;
+      font-size: 13px;
+      font-weight: 700;
+      color: #374151;
+    }
+
+    @media (max-width: 900px) {
+      .main-grid, .lower-grid { grid-template-columns: 1fr; }
+      .tabs { grid-template-columns: repeat(2, 1fr); }
+      canvas { height: 340px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Interactive Tool: PED, YED, XED and PES</h1>
+    <p>Use the smooth sliders to change percentage values. The formula, elasticity value, interpretation and graph update immediately.</p>
+  </header>
+
+  <main class="app">
+    <div class="tabs">
+      <button class="tab active" onclick="switchMode('PED')">PED</button>
+      <button class="tab" onclick="switchMode('YED')">YED</button>
+      <button class="tab" onclick="switchMode('XED')">XED</button>
+      <button class="tab" onclick="switchMode('PES')">PES</button>
+    </div>
+
+    <section class="main-grid">
+      <div class="card">
+        <span class="tag" id="tag"></span>
+        <h2 id="title"></h2>
+        <div class="definition" id="definition"></div>
+
+        <div class="formula-box">
+          <div class="formula" id="formulaText"></div>
+        </div>
+
+        <div id="sliders"></div>
+
+        <div class="result-panel">
+          <div class="result">
+            <strong>Calculated value</strong>
+            <span id="elasticityValue"></span>
+          </div>
+          <div class="result">
+            <strong>Classification</strong>
+            <span id="classification"></span>
+          </div>
+        </div>
+
+        <div class="interpretation" id="interpretation"></div>
+      </div>
+
+      <div class="card graph-card">
+        <h3 id="graphTitle"></h3>
+        <canvas id="graph" width="760" height="520"></canvas>
+        <div class="graph-note" id="graphNote"></div>
+        <div class="change-box-grid">
+          <div class="change-box" id="graphExplanationOne"></div>
+          <div class="change-box" id="graphExplanationTwo"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="lower-grid">
+      <div class="card info-card">
+        <h3>Key factors</h3>
+        <ul id="factors"></ul>
+      </div>
+
+      <div class="card info-card">
+        <h3>How to interpret</h3>
+        <table class="mini-table" id="interpretTable"></table>
+        <div class="example-box" id="example"></div>
+        <div class="pill-row" id="pills"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let mode = 'PED';
+
+    const state = {
+      PED: { priceChange: 10, qdChange: -10 },
+      PES: { priceChange: 10, qsChange: 10 },
+      XED: { priceBChange: 10, qAChange: 15, relationship: 1 },
+      YED: { incomeChange: 10, qChange: 10 }
+    };
+
+    const content = {
+      PED: {
+        tag: 'Price Elasticity of Demand',
+        title: 'PED',
+        definition: 'PED measures the responsiveness of quantity demanded of a good to a change in its price, ceteris paribus.',
+        formula: 'PED = % change in quantity demanded ÷ % change in price',
+        graphTitle: 'Demand curve and PED',
+        graphNote: 'PED is shown as movement along the same demand curve. Price and quantity demanded usually move in opposite directions.',
+        factors: [
+          'Availability of close substitutes: more substitutes make demand more price elastic.',
+          'Proportion of income spent: expensive goods tend to have more price elastic demand.',
+          'Degree of necessity: necessities tend to have more price inelastic demand.',
+          'Time period: demand tends to become more price elastic in the long run.',
+          'How broadly the good is defined: broadly defined goods tend to have fewer substitutes and more inelastic demand.'
+        ],
+        example: 'Example: If price rises by 10% and quantity demanded falls by 10%, PED = -1. Demand is unitary price elastic.',
+        pills: ['Elastic: |PED| > 1', 'Inelastic: |PED| < 1', 'Unitary: |PED| = 1', 'PED is usually negative']
+      },
+      PES: {
+        tag: 'Price Elasticity of Supply',
+        title: 'PES',
+        definition: 'PES measures the responsiveness of quantity supplied of a good to a change in its price, ceteris paribus.',
+        formula: 'PES = % change in quantity supplied ÷ % change in price',
+        graphTitle: 'Supply curve and PES',
+        graphNote: 'PES is shown as movement along the same supply curve. Price and quantity supplied usually move in the same direction.',
+        factors: [
+          'Spare capacity: more spare capacity makes supply more price elastic.',
+          'Availability of stocks: more stocks allow firms to respond quickly to price changes.',
+          'Time period: supply is usually more price elastic in the long run.',
+          'Mobility of factors of production: easier movement of resources makes supply more elastic.',
+          'Length of production process: shorter production time makes supply more elastic.'
+        ],
+        example: 'Example: If price rises by 10% and quantity supplied rises by 10%, PES = +1. Supply is unitary price elastic.',
+        pills: ['PES > 1: elastic supply', 'PES < 1: inelastic supply', 'PES = 1: unitary', 'PES is usually positive']
+      },
+      XED: {
+        tag: 'Cross Elasticity of Demand',
+        title: 'XED',
+        definition: 'XED measures the responsiveness of quantity demanded of Good A to a change in the price of Good B, ceteris paribus.',
+        formula: 'XED = % change in quantity demanded of Good A ÷ % change in price of Good B',
+        graphTitle: 'Demand for Good A when price of Good B changes',
+        graphNote: 'XED is shown as a shift in demand for Good A. Closer relationship means a larger demand shift.',
+        factors: [
+          'Closeness of relationship: XED greater than 1 suggests close substitutes, while XED less than -1 suggests close complements.',
+          'Close substitutes, such as Coke and Pepsi, have high positive XED because consumers switch easily.',
+          'Close complements, such as printers and ink cartridges, have high negative XED because the goods are used together.',
+          'Weak substitutes or complements have XED values closer to zero.',
+          'Brand loyalty can reduce switching, making XED smaller.'
+        ],
+        example: 'Example: If the price of coffee rises by 10% and demand for tea rises by 15%, XED = +1.5. Tea and coffee are substitutes.',
+        pills: ['XED > 1: close substitutes', '0 < XED < 1: weak substitutes', 'XED < -1: close complements', '-1 < XED < 0: weak complements']
+      },
+      YED: {
+        tag: 'Income Elasticity of Demand',
+        title: 'YED',
+        definition: 'YED measures the responsiveness of quantity demanded of a good to a change in consumer income, ceteris paribus.',
+        formula: 'YED = % change in quantity demanded ÷ % change in income',
+        graphTitle: 'Demand curve shift when income changes',
+        graphNote: 'YED is shown as a demand shift. For normal goods, rising income shifts demand right. For inferior goods, rising income shifts demand left.',
+        factors: [
+          'Nature of the good: necessities tend to have low positive YED; luxuries tend to have high positive YED.',
+          'Income level of consumers: the same good may be a luxury to some consumers but a necessity to others.',
+          'Availability of better alternatives: consumers may switch away from inferior goods when income rises.',
+          'Consumer preferences and lifestyle affect how demand responds to income changes.'
+        ],
+        example: 'Example: If income rises by 10% and demand for restaurant meals rises by 20%, YED = +2. The good is a luxury normal good.',
+        pills: ['YED > 0: normal good', 'YED < 0: inferior good', '0 < YED < 1: necessity', 'YED > 1: luxury']
+      }
+    };
+
+    function switchMode(newMode) {
+      mode = newMode;
+      document.querySelectorAll('.tab').forEach(btn => btn.classList.remove('active'));
+      const buttons = document.querySelectorAll('.tab');
+      if (mode === 'PED') buttons[0].classList.add('active');
+      if (mode === 'YED') buttons[1].classList.add('active');
+      if (mode === 'XED') buttons[2].classList.add('active');
+      if (mode === 'PES') buttons[3].classList.add('active');
+      render();
+    }
+
+    function slider(label, key, min, max, value, suffix, step = 0.1) {
+      return `
+        <div class="slider-block">
+          <div class="slider-row">
+            <span>${label}</span>
+            <span>${Number(value).toFixed(1)}${suffix}</span>
+          </div>
+          <input type="range" min="${min}" max="${max}" value="${value}" step="${step}" oninput="updateSlider('${key}', this.value)">
+        </div>
+      `;
+    }
+
+    function updateSlider(key, value) {
+      state[mode][key] = Number(value);
+
+      if (mode === 'PED') {
+        if (key === 'priceChange') {
+          const sign = state.PED.priceChange >= 0 ? -1 : 1;
+          state.PED.qdChange = Math.abs(state.PED.qdChange) * sign;
+        }
+        if (key === 'qdChange') {
+          const sign = state.PED.qdChange >= 0 ? -1 : 1;
+          state.PED.priceChange = Math.abs(state.PED.priceChange) * sign;
+        }
+      }
+
+      if (mode === 'PES') {
+        if (key === 'priceChange') {
+          const sign = state.PES.priceChange >= 0 ? 1 : -1;
+          state.PES.qsChange = Math.abs(state.PES.qsChange) * sign;
+        }
+        if (key === 'qsChange') {
+          const sign = state.PES.qsChange >= 0 ? 1 : -1;
+          state.PES.priceChange = Math.abs(state.PES.priceChange) * sign;
+        }
+      }
+
+      if (mode === 'XED') {
+        const relation = state.XED.relationship;
+        if (key === 'relationship') {
+          state.XED.qAChange = relation * Math.abs(state.XED.qAChange);
+        }
+        if (key === 'priceBChange') {
+          const sign = state.XED.priceBChange >= 0 ? 1 : -1;
+          state.XED.qAChange = Math.abs(state.XED.qAChange) * sign * relation;
+        }
+        if (key === 'qAChange') {
+          const expectedSign = state.XED.priceBChange >= 0 ? relation : -relation;
+          state.XED.qAChange = Math.abs(state.XED.qAChange) * expectedSign;
+        }
+      }
+
+      render();
+    }
+
+    function safeDivide(a, b) {
+      return Math.abs(b) < 0.01 ? 0 : a / b;
+    }
+
+    function getValue() {
+      if (mode === 'PED') return safeDivide(state.PED.qdChange, state.PED.priceChange);
+      if (mode === 'PES') return safeDivide(state.PES.qsChange, state.PES.priceChange);
+      if (mode === 'XED') return safeDivide(state.XED.qAChange, state.XED.priceBChange);
+      return safeDivide(state.YED.qChange, state.YED.incomeChange);
+    }
+
+    function classify(value) {
+      const abs = Math.abs(value);
+      if (mode === 'PED') {
+        if (Math.abs(abs - 1) < 0.05) return ['Unitary', 'unitary', 'Quantity demanded changes proportionately to price.'];
+        if (abs > 1) return ['Elastic', 'elastic', 'Quantity demanded changes more than proportionately to price.'];
+        return ['Inelastic', 'inelastic', 'Quantity demanded changes less than proportionately to price.'];
+      }
+      if (mode === 'PES') {
+        if (Math.abs(value - 1) < 0.05) return ['Unitary', 'unitary', 'Quantity supplied changes proportionately to price.'];
+        if (value > 1) return ['Elastic', 'elastic', 'Quantity supplied changes more than proportionately to price.'];
+        if (value > 0) return ['Inelastic', 'inelastic', 'Quantity supplied changes less than proportionately to price.'];
+        return ['Check signs', 'negative', 'For normal supply, price and quantity supplied usually move in the same direction, so PES is usually positive.'];
+      }
+      if (mode === 'XED') {
+        if (value > 1) return ['Close substitutes', 'elastic', 'XED is more than 1. The goods are close substitutes because demand for Good A responds more than proportionately when the price of Good B changes.'];
+        if (value > 0.05) return ['Weak substitutes', 'unitary', 'XED is positive but less than 1. The goods are substitutes, but the relationship is not very close.'];
+        if (value < -1) return ['Close complements', 'negative', 'XED is less than -1. The goods are close complements because demand for Good A responds more than proportionately when the price of Good B changes.'];
+        if (value < -0.05) return ['Weak complements', 'negative', 'XED is negative but greater than -1. The goods are complements, but the relationship is not very close.'];
+        return ['Weak or unrelated', 'unitary', 'XED close to zero means the goods are weakly related or unrelated.'];
+      }
+      if (value > 1) return ['Luxury', 'elastic', 'Demand rises more than proportionately when income rises.'];
+      if (value > 0.05) return ['Necessity', 'inelastic', 'Demand rises less than proportionately when income rises.'];
+      if (value < -0.05) return ['Inferior', 'negative', 'Demand falls when income rises.'];
+      return ['Income neutral', 'unitary', 'Demand is not very responsive to income changes.'];
+    }
+
+    function renderSliders() {
+      const s = state[mode];
+      if (mode === 'PED') {
+        return slider('% change in price', 'priceChange', -50, 50, s.priceChange, '%') +
+          slider('% change in quantity demanded', 'qdChange', -80, 80, s.qdChange, '%') +
+          `<div class="slider-block"><div style="color:#6b7280;line-height:1.5;">The sliders are linked automatically. For PED, percentage change in price and percentage change in quantity demanded will always have opposite signs.</div></div>`;
+      }
+      if (mode === 'PES') {
+        return slider('% change in price', 'priceChange', -50, 50, s.priceChange, '%') +
+          slider('% change in quantity supplied', 'qsChange', -80, 80, s.qsChange, '%') +
+          `<div class="slider-block"><div style="color:#6b7280;line-height:1.5;">The sliders are linked automatically. For PES, percentage change in price and percentage change in quantity supplied will always have the same sign.</div></div>`;
+      }
+      if (mode === 'XED') {
+        const relationshipText = s.relationship === 1 ? 'Substitutes: positive XED' : 'Complements: negative XED';
+        return `
+          <div class="slider-block">
+            <div class="slider-row"><span>Relationship</span><span>${relationshipText}</span></div>
+            <input type="range" min="-1" max="1" value="${s.relationship}" step="2" oninput="updateSlider('relationship', this.value)">
+          </div>` +
+          slider('% change in price of Good B', 'priceBChange', -50, 50, s.priceBChange, '%') +
+          slider('% change in quantity demanded of Good A', 'qAChange', -80, 80, s.qAChange, '%') +
+          `<div class="slider-block"><div style="color:#6b7280;line-height:1.5;">Classification shows closeness: XED &gt; 1 means close substitutes; XED &lt; -1 means close complements.</div></div>`;
+      }
+      return slider('% change in income', 'incomeChange', -50, 50, s.incomeChange, '%') +
+        slider('% change in quantity demanded', 'qChange', -80, 80, s.qChange, '%');
+    }
+
+    function renderInterpretTable() {
+      if (mode === 'PED') return `<tr><th>Value</th><th>Meaning</th></tr><tr><td>|PED| &gt; 1</td><td>Price elastic demand</td></tr><tr><td>|PED| &lt; 1</td><td>Price inelastic demand</td></tr><tr><td>|PED| = 1</td><td>Unitary price elasticity</td></tr>`;
+      if (mode === 'PES') return `<tr><th>Value</th><th>Meaning</th></tr><tr><td>PES &gt; 1</td><td>Price elastic supply</td></tr><tr><td>PES &lt; 1</td><td>Price inelastic supply</td></tr><tr><td>PES = 1</td><td>Unitary price elasticity of supply</td></tr>`;
+      if (mode === 'XED') return `<tr><th>Value</th><th>Meaning</th></tr><tr><td>XED &gt; 1</td><td>Close substitutes</td></tr><tr><td>0 &lt; XED &lt; 1</td><td>Weak substitutes</td></tr><tr><td>-1 &lt; XED &lt; 0</td><td>Weak complements</td></tr><tr><td>XED &lt; -1</td><td>Close complements</td></tr><tr><td>XED = 0</td><td>Unrelated goods</td></tr>`;
+      return `<tr><th>Value</th><th>Meaning</th></tr><tr><td>YED &gt; 1</td><td>Luxury normal good</td></tr><tr><td>0 &lt; YED &lt; 1</td><td>Necessity normal good</td></tr><tr><td>YED &lt; 0</td><td>Inferior good</td></tr>`;
+    }
+
+    function drawAxes(ctx, w, h) {
+      ctx.clearRect(0, 0, w, h);
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#111827';
+      ctx.beginPath();
+      ctx.moveTo(70, h - 60);
+      ctx.lineTo(w - 40, h - 60);
+      ctx.moveTo(70, h - 60);
+      ctx.lineTo(70, 40);
+      ctx.stroke();
+      ctx.fillStyle = '#111827';
+      ctx.font = 'bold 16px Arial';
+      ctx.fillText('Quantity', w - 125, h - 22);
+      ctx.save();
+      ctx.translate(28, 145);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillText('Price', 0, 0);
+      ctx.restore();
+    }
+
+    function drawLine(ctx, x1, y1, x2, y2, color, label) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+      ctx.fillStyle = color;
+      ctx.font = 'bold 15px Arial';
+      ctx.fillText(label, x2 - 45, y2 - 10);
+    }
+
+    function drawArrow(ctx, x1, y1, x2, y2, color, label) {
+      const angle = Math.atan2(y2 - y1, x2 - x1);
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - 12 * Math.cos(angle - Math.PI / 6), y2 - 12 * Math.sin(angle - Math.PI / 6));
+      ctx.lineTo(x2 - 12 * Math.cos(angle + Math.PI / 6), y2 - 12 * Math.sin(angle + Math.PI / 6));
+      ctx.closePath();
+      ctx.fill();
+      ctx.font = 'bold 14px Arial';
+      ctx.fillText(label, (x1 + x2) / 2 + 8, (y1 + y2) / 2 - 8);
+    }
+
+    function drawDoubleGuideArrows(ctx, xOld, yOld, xNew, yNew, baseY, axisX, priceLabel, qtyLabel) {
+      const priceArrowX = axisX + 28;
+      const qtyArrowY = baseY - 28;
+
+      drawArrow(ctx, priceArrowX, yOld, priceArrowX, yNew, '#f97316', priceLabel);
+      drawArrow(ctx, xOld, qtyArrowY, xNew, qtyArrowY, '#7c3aed', qtyLabel);
+    }
+
+    function drawDemandShiftGraph(ctx, w, h, shift, lineColor, arrowLabel, footerText, quantityPercent) {
+      const oldX1 = 150, oldY1 = 100, oldX2 = 620, oldY2 = 390;
+
+      const scaledShift = quantityPercent * 4;
+      const appliedShift = Math.max(-190, Math.min(190, scaledShift));
+
+      const newX1 = oldX1 + appliedShift;
+      const newY1 = oldY1;
+      const newX2 = oldX2 + appliedShift;
+      const newY2 = oldY2;
+
+      drawLine(ctx, oldX1, oldY1, oldX2, oldY2, '#94a3b8', 'D0');
+      drawLine(ctx, newX1, newY1, newX2, newY2, lineColor, 'D1');
+
+      drawArrow(ctx, 385, 240, 385 + appliedShift, 240, lineColor, arrowLabel);
+
+      const priceLineY = 300;
+      const oldQX = 470;
+      const newQX = oldQX + appliedShift;
+
+      ctx.setLineDash([6, 6]);
+      ctx.strokeStyle = '#9ca3af';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(70, priceLineY);
+      ctx.lineTo(Math.max(oldQX, newQX, oldQX + 1), priceLineY);
+      ctx.moveTo(oldQX, priceLineY);
+      ctx.lineTo(oldQX, h - 60);
+      ctx.moveTo(newQX, priceLineY);
+      ctx.lineTo(newQX, h - 60);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = '#111827';
+      ctx.font = 'bold 14px Arial';
+      ctx.fillText('P unchanged', 82, priceLineY - 8);
+
+      drawArrow(
+        ctx,
+        oldQX,
+        h - 88,
+        newQX,
+        h - 88,
+        '#7c3aed',
+        quantityPercent >= 0 ? `Q ↑ ${Math.abs(quantityPercent).toFixed(1)}%` : `Q ↓ ${Math.abs(quantityPercent).toFixed(1)}%`
+      );
+
+      ctx.fillStyle = '#374151';
+      ctx.font = '15px Arial';
+      ctx.fillText(footerText, 95, 455);
+    }
+
+    function mapFactory(w, h) {
+      const minP = 40, maxP = 170, minQ = 20, maxQ = 190;
+      return {
+        x: q => 70 + ((q - minQ) / (maxQ - minQ)) * (w - 130),
+        y: p => (h - 60) - ((p - minP) / (maxP - minP)) * (h - 110),
+        minP, maxP, minQ, maxQ
+      };
+    }
+
+    function drawMovementCurve(ctx, w, h, isSupply) {
+      const s = state[mode];
+      const priceChange = s.priceChange;
+      const quantityChange = isSupply ? s.qsChange : s.qdChange;
+
+      const baseP = 100;
+      const baseQ = 100;
+      const newP = baseP * (1 + priceChange / 100);
+      const newQ = Math.max(20, Math.min(190, baseQ * (1 + quantityChange / 100)));
+      const m = mapFactory(w, h);
+
+      const xOld = m.x(baseQ);
+      const yOld = m.y(baseP);
+      const xNew = m.x(newQ);
+      const yNew = m.y(newP);
+
+      const graphLeft = 90;
+      const graphRight = w - 95;
+      const graphTop = 75;
+      const graphBottom = h - 105;
+
+      function clippedLineThroughPoints(x1, y1, x2, y2) {
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const pts = [];
+
+        if (Math.abs(dx) > 0.001) {
+          let t = (graphLeft - x1) / dx;
+          let y = y1 + t * dy;
+          if (y >= graphTop && y <= graphBottom) pts.push({ x: graphLeft, y });
+
+          t = (graphRight - x1) / dx;
+          y = y1 + t * dy;
+          if (y >= graphTop && y <= graphBottom) pts.push({ x: graphRight, y });
+        }
+
+        if (Math.abs(dy) > 0.001) {
+          let t = (graphTop - y1) / dy;
+          let x = x1 + t * dx;
+          if (x >= graphLeft && x <= graphRight) pts.push({ x, y: graphTop });
+
+          t = (graphBottom - y1) / dy;
+          x = x1 + t * dx;
+          if (x >= graphLeft && x <= graphRight) pts.push({ x, y: graphBottom });
+        }
+
+        if (pts.length < 2) return [{ x: graphLeft, y: y1 }, { x: graphRight, y: y2 }];
+
+        pts.sort((a, b) => a.x - b.x || a.y - b.y);
+        return [pts[0], pts[pts.length - 1]];
+      }
+
+      const segment = clippedLineThroughPoints(xOld, yOld, xNew, yNew);
+      const lineColor = isSupply ? '#16a34a' : '#2563eb';
+      const curveLabel = isSupply ? 'S' : 'D';
+
+      ctx.strokeStyle = lineColor;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(segment[0].x, segment[0].y);
+      ctx.lineTo(segment[1].x, segment[1].y);
+      ctx.stroke();
+
+      ctx.fillStyle = lineColor;
+      ctx.font = 'bold 18px Arial';
+      ctx.fillText(curveLabel, segment[1].x - 18, segment[1].y + (isSupply ? -10 : 24));
+
+      ctx.setLineDash([6, 6]);
+      ctx.strokeStyle = '#9ca3af';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(xOld, yOld); ctx.lineTo(xOld, h - 60);
+      ctx.moveTo(70, yOld); ctx.lineTo(xOld, yOld);
+      ctx.moveTo(xNew, yNew); ctx.lineTo(xNew, h - 60);
+      ctx.moveTo(70, yNew); ctx.lineTo(xNew, yNew);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath();
+      ctx.arc(xOld, yOld, 6, 0, Math.PI * 2);
+      ctx.arc(xNew, yNew, 6, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#111827';
+      ctx.font = 'bold 14px Arial';
+      ctx.fillText('A', xOld + 8, yOld - 8);
+      ctx.fillText('B', xNew + 8, yNew - 8);
+
+      const label = isSupply
+        ? (priceChange >= 0 ? 'P ↑, Qs ↑' : 'P ↓, Qs ↓')
+        : (priceChange >= 0 ? 'P ↑, Qd ↓' : 'P ↓, Qd ↑');
+
+      const dx = xNew - xOld;
+      const dy = yNew - yOld;
+      const length = Math.hypot(dx, dy) || 1;
+      const trim = 14;
+      const ax1 = xOld + (dx / length) * trim;
+      const ay1 = yOld + (dy / length) * trim;
+      const ax2 = xNew - (dx / length) * trim;
+      const ay2 = yNew - (dy / length) * trim;
+
+      drawArrow(ctx, ax1, ay1, ax2, ay2, '#dc2626', label);
+
+      drawDoubleGuideArrows(
+        ctx,
+        xOld,
+        yOld,
+        xNew,
+        yNew,
+        h - 60,
+        70,
+        priceChange >= 0 ? 'P ↑' : 'P ↓',
+        isSupply
+          ? (quantityChange >= 0 ? 'Qs ↑' : 'Qs ↓')
+          : (quantityChange >= 0 ? 'Qd ↑' : 'Qd ↓')
+      );
+    }
+
+    function drawGraph() {
+      const canvas = document.getElementById('graph');
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width, h = canvas.height;
+      drawAxes(ctx, w, h);
+      if (mode === 'PED') {
+        drawMovementCurve(ctx, w, h, false);
+        ctx.fillStyle = '#374151';
+        ctx.font = '15px Arial';
+        ctx.fillText('Movement along demand curve: PED = %ΔQd ÷ %ΔP.', 95, 455);
+      }
+      if (mode === 'PES') {
+        drawMovementCurve(ctx, w, h, true);
+        ctx.fillStyle = '#374151';
+        ctx.font = '15px Arial';
+        ctx.fillText('Movement along supply curve: PES = %ΔQs ÷ %ΔP.', 95, 455);
+      }
+      if (mode === 'XED') {
+        const qChange = state.XED.qAChange;
+        drawDemandShiftGraph(
+          ctx,
+          w,
+          h,
+          qChange,
+          qChange >= 0 ? '#16a34a' : '#dc2626',
+          qChange >= 0 ? 'Demand shifts right' : 'Demand shifts left',
+          'Demand curve shift corresponds directly to % change in quantity demanded of Good A.',
+          qChange
+        );
+      }
+      if (mode === 'YED') {
+        const qChange = state.YED.qChange;
+        drawDemandShiftGraph(
+          ctx,
+          w,
+          h,
+          qChange,
+          qChange >= 0 ? '#16a34a' : '#dc2626',
+          qChange >= 0 ? 'Demand shifts right' : 'Demand shifts left',
+          'Demand curve shift corresponds directly to % change in quantity demanded.',
+          qChange
+        );
+      }
+    }
+
+    function render() {
+      const c = content[mode];
+      const value = getValue();
+      const [classText, className, explanation] = classify(value);
+      document.getElementById('tag').textContent = c.tag;
+      document.getElementById('title').textContent = c.title;
+      document.getElementById('definition').textContent = c.definition;
+      document.getElementById('formulaText').textContent = c.formula;
+      document.getElementById('sliders').innerHTML = renderSliders();
+      document.getElementById('elasticityValue').textContent = value.toFixed(2);
+      document.getElementById('classification').textContent = classText;
+      document.getElementById('interpretation').className = 'interpretation ' + className;
+      document.getElementById('interpretation').textContent = explanation;
+      document.getElementById('graphTitle').textContent = c.graphTitle;
+      document.getElementById('graphNote').textContent = c.graphNote;
+
+      function directionText(value) {
+        if (value > 0) return { word: 'increases', arrow: '↑', cls: 'up', abs: Math.abs(value).toFixed(1) };
+        if (value < 0) return { word: 'decreases', arrow: '↓', cls: 'down', abs: Math.abs(value).toFixed(1) };
+        return { word: 'stays unchanged', arrow: '→', cls: '', abs: Math.abs(value).toFixed(1) };
+      }
+
+      let boxOne = '';
+      let boxTwo = '';
+
+      if (mode === 'PED') {
+        const p = directionText(state.PED.priceChange);
+        const q = directionText(state.PED.qdChange);
+        boxOne = `<strong>Price</strong><span class="${p.cls}">Price ${p.word} ${p.arrow} ${p.abs}%</span>`;
+        boxTwo = `<strong>Quantity demanded</strong><span class="${q.cls}">Quantity demanded ${q.word} ${q.arrow} ${q.abs}%</span><br><span style="color:#6b7280;font-weight:600;">Movement along the demand curve from A to B.</span>`;
+      }
+
+      if (mode === 'PES') {
+        const p = directionText(state.PES.priceChange);
+        const q = directionText(state.PES.qsChange);
+        boxOne = `<strong>Price</strong><span class="${p.cls}">Price ${p.word} ${p.arrow} ${p.abs}%</span>`;
+        boxTwo = `<strong>Quantity supplied</strong><span class="${q.cls}">Quantity supplied ${q.word} ${q.arrow} ${q.abs}%</span><br><span style="color:#6b7280;font-weight:600;">Movement along the supply curve from A to B.</span>`;
+      }
+
+      if (mode === 'XED') {
+        const p = directionText(state.XED.priceBChange);
+        const q = directionText(state.XED.qAChange);
+        boxOne = `<strong>Price of Good B</strong><span class="${p.cls}">Price of Good B ${p.word} ${p.arrow} ${p.abs}%</span>`;
+        boxTwo = `<strong>Demand for Good A</strong><span class="${q.cls}">Demand for Good A ${q.word} ${q.arrow} ${q.abs}%</span><br><span style="color:#6b7280;font-weight:600;">Demand curve shifts from D0 to D1.</span>`;
+      }
+
+      if (mode === 'YED') {
+        const y = directionText(state.YED.incomeChange);
+        const q = directionText(state.YED.qChange);
+        boxOne = `<strong>Income</strong><span class="${y.cls}">Income ${y.word} ${y.arrow} ${y.abs}%</span>`;
+        boxTwo = `<strong>Demand</strong><span class="${q.cls}">Demand ${q.word} ${q.arrow} ${q.abs}%</span><br><span style="color:#6b7280;font-weight:600;">Demand curve shifts from D0 to D1.</span>`;
+      }
+
+      document.getElementById('graphExplanationOne').innerHTML = boxOne;
+      document.getElementById('graphExplanationTwo').innerHTML = boxTwo;
+      document.getElementById('factors').innerHTML = c.factors.map(f => `<li>${f}</li>`).join('');
+      document.getElementById('interpretTable').innerHTML = renderInterpretTable();
+      document.getElementById('example').textContent = c.example;
+      document.getElementById('pills').innerHTML = c.pills.map(p => `<span class="pill">${p}</span>`).join('');
+      drawGraph();
+    }
+
+    render();
+  </script>
+</body>
+</html>
